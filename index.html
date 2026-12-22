@@ -156,6 +156,46 @@
 
   </main>
 
+  <!-- Settle Modal (Full or Partial) -->
+  <div id="settleModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Record Settlement</h3>
+          <p id="settleModalPair" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" id="closeSettleModal" class="text-slate-400 hover:text-slate-700 text-lg font-bold leading-none px-1">×</button>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 flex items-center justify-between">
+        <span class="text-xs text-slate-500 font-medium">Total Pending</span>
+        <span id="settleModalDue" class="text-sm font-bold text-slate-900">Rs. 0</span>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-1">
+          <label for="settleAmountInput" class="text-xs font-medium text-slate-600">Amount to Settle (Rs.)</label>
+          <button type="button" id="fillFullBtn" class="text-[11px] font-semibold text-emerald-700 hover:underline">Fill Full Amount</button>
+        </div>
+        <input type="number" id="settleAmountInput" min="1" step="0.01" placeholder="Enter amount"
+          class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div id="settleStatusPreview" class="text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-100">
+        Full Settlement - clears pending balance
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button type="button" id="cancelSettleBtn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50">
+          Cancel
+        </button>
+        <button type="button" id="confirmSettleBtn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800">
+          Confirm Settlement
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter"></div>
 
@@ -165,6 +205,7 @@
     var members = ["Diptanu", "Member 2", "Member 3", "Member 4", "Member 5"];
     var expenses = [];
     var currentTxns = [];
+    var activeSettleTxn = null;
 
     function fmtINR(n) {
       var val = Number(n || 0);
@@ -353,12 +394,13 @@
       return txns;
     }
 
-    function postSettlement(from, to, amt) {
+    function postSettlement(from, to, amt, statusLabel) {
+      var label = statusLabel || "Full";
       var payload = {
         action: "add",
         id: String(Date.now() + Math.floor(Math.random() * 1000)),
         date: todayISO(),
-        title: "Settlement: " + from + " paid " + to,
+        title: "Settlement (" + label + "): " + from + " paid " + to,
         category: "Settlement",
         paidBy: from,
         amount: Number(amt),
@@ -370,26 +412,90 @@
       });
     }
 
-    function settleOne(index) {
+    function updateSettlePreview() {
+      if (!activeSettleTxn) return;
+      var inputVal = Number(document.getElementById("settleAmountInput").value);
+      var due = activeSettleTxn.amt;
+      var preview = document.getElementById("settleStatusPreview");
+      var confirmBtn = document.getElementById("confirmSettleBtn");
+
+      if (!inputVal || inputVal <= 0) {
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-slate-100 text-slate-600 border border-slate-200";
+        preview.textContent = "Enter an amount greater than 0";
+        confirmBtn.disabled = true;
+        return;
+      }
+
+      confirmBtn.disabled = false;
+      var diff = due - inputVal;
+      if (Math.abs(diff) < 0.5) {
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-100";
+        preview.textContent = "Full Settlement - clears pending balance completely";
+      } else if (diff > 0) {
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200";
+        preview.textContent = "Partial Settlement - " + fmtINR(Math.round(diff)) + " will remain pending";
+      } else {
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-blue-50 text-blue-700 border border-blue-200";
+        preview.textContent = "Overpayment - " + fmtINR(Math.round(-diff)) + " extra will adjust balance";
+      }
+    }
+
+    function openSettleModal(index) {
       var t = currentTxns[index];
       if (!t) return;
-      if (!confirm("Mark " + t.from + " -> " + t.to + " (" + fmtINR(t.amt) + ") as settled?")) return;
-      setSyncStatus("Recording settlement...", true);
-      postSettlement(t.from, t.to, t.amt)
+      activeSettleTxn = t;
+      document.getElementById("settleModalPair").textContent = t.from + " pays " + t.to;
+      document.getElementById("settleModalDue").textContent = fmtINR(t.amt);
+      document.getElementById("settleAmountInput").value = t.amt;
+      updateSettlePreview();
+      var modal = document.getElementById("settleModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.getElementById("settleAmountInput").focus();
+    }
+
+    function closeSettleModal() {
+      var modal = document.getElementById("settleModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      activeSettleTxn = null;
+    }
+
+    function confirmSettle() {
+      if (!activeSettleTxn) return;
+      var amt = Number(document.getElementById("settleAmountInput").value);
+      if (!amt || amt <= 0) {
+        showToast("Enter a valid amount", true);
+        return;
+      }
+      var due = activeSettleTxn.amt;
+      var statusLabel = (Math.abs(due - amt) < 0.5) ? "Full" : (amt < due ? "Partial" : "Overpaid");
+
+      var btn = document.getElementById("confirmSettleBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+      setSyncStatus("Recording " + statusLabel.toLowerCase() + " settlement...", true);
+
+      postSettlement(activeSettleTxn.from, activeSettleTxn.to, amt, statusLabel)
         .then(function () {
-          showToast("Settlement recorded!", false);
+          closeSettleModal();
+          showToast(statusLabel + " settlement recorded (" + fmtINR(amt) + ")", false);
           fetchData();
         })
         .catch(function (err) {
           console.error(err);
           showToast("Failed to record settlement", true);
           setSyncStatus("Ready", false);
+        })
+        .finally(function () {
+          btn.disabled = false;
+          btn.textContent = "Confirm Settlement";
         });
     }
 
     function settleAll() {
       if (currentTxns.length === 0) return;
-      if (!confirm("Record ALL " + currentTxns.length + " pending settlements in the Google Sheet and zero out balances?")) return;
+      if (!confirm("Record ALL " + currentTxns.length + " pending settlements in FULL in the Google Sheet and zero out balances?")) return;
       setSyncStatus("Settling all balances...", true);
       var btn = document.getElementById("settleAllBtn");
       btn.disabled = true;
@@ -397,7 +503,7 @@
       var chain = Promise.resolve();
       currentTxns.forEach(function (t) {
         chain = chain.then(function () {
-          return postSettlement(t.from, t.to, t.amt);
+          return postSettlement(t.from, t.to, t.amt, "Full");
         });
       });
 
@@ -472,7 +578,7 @@
           sHtml += '<span class="font-semibold text-emerald-700">' + escapeHtml(t.to) + '</span>';
           sHtml += '<span class="block sm:inline sm:ml-2 font-bold text-slate-900">' + fmtINR(t.amt) + '</span>';
           sHtml += '</div>';
-          sHtml += '<button type="button" data-settle-idx="' + i + '" class="settle-btn shrink-0 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg transition">Mark Settled</button>';
+          sHtml += '<button type="button" data-settle-idx="' + i + '" class="settle-btn shrink-0 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition">Settle</button>';
           sHtml += '</div>';
         }
         sList.innerHTML = sHtml;
@@ -480,7 +586,7 @@
         var sBtns = document.querySelectorAll(".settle-btn");
         for (var sb = 0; sb < sBtns.length; sb++) {
           sBtns[sb].addEventListener("click", function () {
-            settleOne(Number(this.getAttribute("data-settle-idx")));
+            openSettleModal(Number(this.getAttribute("data-settle-idx")));
           });
         }
       }
@@ -495,12 +601,18 @@
         for (var k = 0; k < sorted.length; k++) {
           var e = sorted[k];
           var isSettle = (e.category === "Settlement");
-          var badgeStyle = isSettle ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600";
+          var isPartial = isSettle && String(e.title).indexOf("(Partial)") !== -1;
+          var badgeStyle = isPartial
+            ? "bg-amber-100 text-amber-800"
+            : isSettle
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-slate-100 text-slate-600";
+          var badgeText = isPartial ? "Partial Settlement" : (e.category || "Other");
           eHtml += '<div class="py-3 flex items-start justify-between gap-3">';
           eHtml += '<div class="min-w-0">';
           eHtml += '<div class="flex items-center gap-2 flex-wrap">';
           eHtml += '<p class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(e.title) + '</p>';
-          eHtml += '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full ' + badgeStyle + '">' + escapeHtml(e.category || "Other") + '</span>';
+          eHtml += '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full ' + badgeStyle + '">' + escapeHtml(badgeText) + '</span>';
           eHtml += '</div>';
           eHtml += '<p class="text-xs text-slate-500 mt-0.5">Paid by <span class="font-medium text-slate-700">' + escapeHtml(e.paidBy) + '</span> - ' + escapeHtml(String(e.date).slice(0, 10)) + '</p>';
           eHtml += '<p class="text-[11px] text-slate-400 mt-0.5">' + (isSettle ? "To: " : "Split: ") + escapeHtml((e.splitAmong || []).join(", ")) + '</p>';
@@ -594,6 +706,18 @@
     document.getElementById("settleAllBtn").addEventListener("click", settleAll);
     document.getElementById("whatsappBtn").addEventListener("click", copyWhatsApp);
     document.getElementById("csvBtn").addEventListener("click", downloadCSV);
+
+    // Modal listeners
+    document.getElementById("closeSettleModal").addEventListener("click", closeSettleModal);
+    document.getElementById("cancelSettleBtn").addEventListener("click", closeSettleModal);
+    document.getElementById("settleAmountInput").addEventListener("input", updateSettlePreview);
+    document.getElementById("fillFullBtn").addEventListener("click", function () {
+      if (activeSettleTxn) {
+        document.getElementById("settleAmountInput").value = activeSettleTxn.amt;
+        updateSettlePreview();
+      }
+    });
+    document.getElementById("confirmSettleBtn").addEventListener("click", confirmSettle);
 
     document.getElementById("expenseForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
