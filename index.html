@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BOLPUR-EXPENSE - Group Expense Tracker</title>
+  <link rel="icon" type="image/png" href="logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -28,8 +29,9 @@
   <header class="bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-700 text-white sticky top-0 z-30 shadow-lg">
     <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 shadow-inner font-extrabold text-sm tracking-tight">
-          BE
+        <div class="w-11 h-11 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 shadow-inner font-extrabold text-sm tracking-tight overflow-hidden shrink-0">
+          <img id="appLogo" src="logo.png" alt="BOLPUR-EXPENSE" class="w-full h-full object-cover" onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='inline';" />
+          <span id="logoFallback" style="display:none;">BE</span>
         </div>
         <div>
           <h1 class="text-lg font-extrabold tracking-tight leading-tight">BOLPUR-EXPENSE</h1>
