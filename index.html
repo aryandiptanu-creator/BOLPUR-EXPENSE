@@ -49,6 +49,20 @@
       </div>
     </section>
 
+    <!-- Total Spent Per Head (First to Last) -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Total Spent Per Head</h2>
+          <p class="text-[11px] text-slate-400">From first expense to last (Paid vs. Actual Share)</p>
+        </div>
+        <span id="tripRangeBadge" class="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">0 entries</span>
+      </div>
+      <div id="perHeadList" class="space-y-3">
+        <p class="text-slate-400 text-xs">Loading per-head totals...</p>
+      </div>
+    </section>
+
     <!-- Add Expense Card -->
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
       <h2 class="text-sm font-bold text-slate-800 mb-3">Add New Expense</h2>
@@ -120,12 +134,6 @@
       <div id="settlementsList" class="space-y-2 text-sm">
         <p class="text-slate-400 text-xs">No settlements needed yet.</p>
       </div>
-    </section>
-
-    <!-- Member Balances -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-      <h2 class="text-sm font-bold text-slate-800 mb-3">Member Balances</h2>
-      <div id="balancesList" class="space-y-2"></div>
     </section>
 
     <!-- Expense History -->
@@ -247,9 +255,11 @@
     function calculateBalances() {
       var paid = {};
       var share = {};
+      var txCount = {};
       for (var i = 0; i < members.length; i++) {
         paid[members[i]] = 0;
         share[members[i]] = 0;
+        txCount[members[i]] = 0;
       }
 
       var total = 0;
@@ -258,7 +268,9 @@
         var amt = Number(e.amount) || 0;
         total += amt;
         if (paid[e.paidBy] === undefined) paid[e.paidBy] = 0;
+        if (txCount[e.paidBy] === undefined) txCount[e.paidBy] = 0;
         paid[e.paidBy] += amt;
+        txCount[e.paidBy] += 1;
 
         var split = (e.splitAmong && e.splitAmong.length > 0) ? e.splitAmong : members;
         var perHead = amt / split.length;
@@ -282,7 +294,13 @@
       var balances = allPeople.map(function (name) {
         var pAmt = paid[name] || 0;
         var sAmt = share[name] || 0;
-        return { name: name, paid: pAmt, share: sAmt, net: pAmt - sAmt };
+        return {
+          name: name,
+          paid: pAmt,
+          share: sAmt,
+          net: pAmt - sAmt,
+          count: txCount[name] || 0
+        };
       });
 
       return { total: total, balances: balances };
@@ -322,6 +340,34 @@
 
       document.getElementById("totalSpend").textContent = fmtINR(total);
       document.getElementById("avgSpend").textContent = fmtINR(Math.round(avg));
+      document.getElementById("tripRangeBadge").textContent = expenses.length + (expenses.length === 1 ? " entry" : " entries");
+
+      // Total Spent Per Head (First to Last)
+      var pList = document.getElementById("perHeadList");
+      var pHtml = "";
+      for (var p = 0; p < balances.length; p++) {
+        var item = balances[p];
+        var pct = total > 0 ? Math.min(100, Math.round((item.paid / total) * 100)) : 0;
+        var isPos = item.net >= 0.5;
+        var isNeg = item.net <= -0.5;
+        var badgeClass = isPos ? "text-emerald-700 bg-emerald-50" : isNeg ? "text-red-600 bg-red-50" : "text-slate-500 bg-slate-100";
+        var netLabel = isPos ? "Gets " + fmtINR(Math.round(item.net)) : isNeg ? "Owes " + fmtINR(Math.round(-item.net)) : "Settled";
+
+        pHtml += '<div class="border border-slate-100 rounded-xl p-3 bg-slate-50/60">';
+        pHtml += '<div class="flex items-center justify-between gap-2">';
+        pHtml += '<div>';
+        pHtml += '<p class="text-sm font-bold text-slate-800">' + escapeHtml(item.name) + '</p>';
+        pHtml += '<p class="text-[11px] text-slate-500">Paid <span class="font-semibold text-slate-800">' + fmtINR(Math.round(item.paid)) + '</span> (' + item.count + ' bills) | Share ' + fmtINR(Math.round(item.share)) + '</p>';
+        pHtml += '</div>';
+        pHtml += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ' + badgeClass + '">' + netLabel + '</span>';
+        pHtml += '</div>';
+        pHtml += '<div class="mt-2 w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">';
+        pHtml += '<div class="bg-emerald-600 h-1.5 rounded-full transition-all" style="width: ' + pct + '%"></div>';
+        pHtml += '</div>';
+        pHtml += '<p class="text-[10px] text-slate-400 mt-1 text-right">' + pct + '% of total tour spend paid</p>';
+        pHtml += '</div>';
+      }
+      pList.innerHTML = pHtml;
 
       // Settlements
       var txns = computeSettlements(balances);
@@ -343,25 +389,6 @@
         }
         sList.innerHTML = sHtml;
       }
-
-      // Balances
-      var bList = document.getElementById("balancesList");
-      var bHtml = "";
-      for (var j = 0; j < balances.length; j++) {
-        var b = balances[j];
-        var isPos = b.net >= 0.5;
-        var isNeg = b.net <= -0.5;
-        var badgeClass = isPos ? "text-emerald-700 bg-emerald-50" : isNeg ? "text-red-600 bg-red-50" : "text-slate-500 bg-slate-100";
-        var netLabel = isPos ? "+" + fmtINR(Math.round(b.net)) : isNeg ? "-" + fmtINR(Math.round(-b.net)) : "Settled";
-        bHtml += '<div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">';
-        bHtml += '<div>';
-        bHtml += '<p class="text-sm font-semibold text-slate-800">' + escapeHtml(b.name) + '</p>';
-        bHtml += '<p class="text-[11px] text-slate-400">Paid ' + fmtINR(Math.round(b.paid)) + ' | Share ' + fmtINR(Math.round(b.share)) + '</p>';
-        bHtml += '</div>';
-        bHtml += '<span class="text-xs font-bold px-2.5 py-1 rounded-full ' + badgeClass + '">' + netLabel + '</span>';
-        bHtml += '</div>';
-      }
-      bList.innerHTML = bHtml;
 
       // Expenses List
       var eList = document.getElementById("expensesList");
@@ -422,11 +449,11 @@
       lines.push("*TourSplit 5 - Expense Summary*");
       lines.push("Total Spend: " + fmtINR(result.total));
       lines.push("");
-      lines.push("*Balances:*");
+      lines.push("*Total Spent Per Head (First to Last):*");
       for (var i = 0; i < result.balances.length; i++) {
         var b = result.balances[i];
         var net = Math.round(b.net);
-        lines.push("- " + b.name + ": Paid " + fmtINR(Math.round(b.paid)) + " (" + (net >= 0 ? "Gets " + fmtINR(net) : "Owes " + fmtINR(-net)) + ")");
+        lines.push("- " + b.name + ": Paid " + fmtINR(Math.round(b.paid)) + " | Share " + fmtINR(Math.round(b.share)) + " (" + (net >= 0 ? "Gets " + fmtINR(net) : "Owes " + fmtINR(-net)) + ")");
       }
       lines.push("");
       lines.push("*Who Pays Whom:*");
