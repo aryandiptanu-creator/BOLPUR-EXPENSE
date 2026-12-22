@@ -125,11 +125,16 @@
 
     <!-- Smart Settlements -->
     <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-      <div class="flex items-center justify-between mb-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 class="text-sm font-bold text-slate-800">Who Pays Whom</h2>
-        <button type="button" id="whatsappBtn" class="text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 px-2.5 py-1 rounded-lg transition">
-          Copy WhatsApp Summary
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="settleAllBtn" class="hidden text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 px-2.5 py-1 rounded-lg transition">
+            Settle All
+          </button>
+          <button type="button" id="whatsappBtn" class="text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 px-2.5 py-1 rounded-lg transition">
+            Copy WhatsApp Summary
+          </button>
+        </div>
       </div>
       <div id="settlementsList" class="space-y-2 text-sm">
         <p class="text-slate-400 text-xs">No settlements needed yet.</p>
@@ -159,6 +164,7 @@
 
     var members = ["Diptanu", "Member 2", "Member 3", "Member 4", "Member 5"];
     var expenses = [];
+    var currentTxns = [];
 
     function fmtINR(n) {
       var val = Number(n || 0);
@@ -193,6 +199,15 @@
       } else {
         icon.classList.remove("animate-spin");
       }
+    }
+
+    function todayISO() {
+      var d = new Date();
+      var m = String(d.getMonth() + 1);
+      var day = String(d.getDate());
+      if (m.length < 2) m = "0" + m;
+      if (day.length < 2) day = "0" + day;
+      return d.getFullYear() + "-" + m + "-" + day;
     }
 
     function fetchData() {
@@ -263,14 +278,21 @@
       }
 
       var total = 0;
+      var realExpenseCount = 0;
       for (var eIdx = 0; eIdx < expenses.length; eIdx++) {
         var e = expenses[eIdx];
         var amt = Number(e.amount) || 0;
-        total += amt;
+        var isSettlement = (e.category === "Settlement");
+
+        if (!isSettlement) {
+          total += amt;
+          realExpenseCount += 1;
+          if (txCount[e.paidBy] === undefined) txCount[e.paidBy] = 0;
+          txCount[e.paidBy] += 1;
+        }
+
         if (paid[e.paidBy] === undefined) paid[e.paidBy] = 0;
-        if (txCount[e.paidBy] === undefined) txCount[e.paidBy] = 0;
         paid[e.paidBy] += amt;
-        txCount[e.paidBy] += 1;
 
         var split = (e.splitAmong && e.splitAmong.length > 0) ? e.splitAmong : members;
         var perHead = amt / split.length;
@@ -303,7 +325,7 @@
         };
       });
 
-      return { total: total, balances: balances };
+      return { total: total, realExpenseCount: realExpenseCount, balances: balances };
     }
 
     function computeSettlements(balances) {
@@ -331,6 +353,68 @@
       return txns;
     }
 
+    function postSettlement(from, to, amt) {
+      var payload = {
+        action: "add",
+        id: String(Date.now() + Math.floor(Math.random() * 1000)),
+        date: todayISO(),
+        title: "Settlement: " + from + " paid " + to,
+        category: "Settlement",
+        paidBy: from,
+        amount: Number(amt),
+        splitAmong: [to]
+      };
+      return fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify(payload)
+      });
+    }
+
+    function settleOne(index) {
+      var t = currentTxns[index];
+      if (!t) return;
+      if (!confirm("Mark " + t.from + " -> " + t.to + " (" + fmtINR(t.amt) + ") as settled?")) return;
+      setSyncStatus("Recording settlement...", true);
+      postSettlement(t.from, t.to, t.amt)
+        .then(function () {
+          showToast("Settlement recorded!", false);
+          fetchData();
+        })
+        .catch(function (err) {
+          console.error(err);
+          showToast("Failed to record settlement", true);
+          setSyncStatus("Ready", false);
+        });
+    }
+
+    function settleAll() {
+      if (currentTxns.length === 0) return;
+      if (!confirm("Record ALL " + currentTxns.length + " pending settlements in the Google Sheet and zero out balances?")) return;
+      setSyncStatus("Settling all balances...", true);
+      var btn = document.getElementById("settleAllBtn");
+      btn.disabled = true;
+
+      var chain = Promise.resolve();
+      currentTxns.forEach(function (t) {
+        chain = chain.then(function () {
+          return postSettlement(t.from, t.to, t.amt);
+        });
+      });
+
+      chain
+        .then(function () {
+          showToast("All balances settled!", false);
+          fetchData();
+        })
+        .catch(function (err) {
+          console.error(err);
+          showToast("Some settlements failed. Please sync and retry.", true);
+        })
+        .finally(function () {
+          btn.disabled = false;
+        });
+    }
+
     function renderAll() {
       renderFormMembers();
       var result = calculateBalances();
@@ -340,7 +424,7 @@
 
       document.getElementById("totalSpend").textContent = fmtINR(total);
       document.getElementById("avgSpend").textContent = fmtINR(Math.round(avg));
-      document.getElementById("tripRangeBadge").textContent = expenses.length + (expenses.length === 1 ? " entry" : " entries");
+      document.getElementById("tripRangeBadge").textContent = result.realExpenseCount + (result.realExpenseCount === 1 ? " entry" : " entries");
 
       // Total Spent Per Head (First to Last)
       var pList = document.getElementById("perHeadList");
@@ -370,24 +454,35 @@
       pList.innerHTML = pHtml;
 
       // Settlements
-      var txns = computeSettlements(balances);
+      currentTxns = computeSettlements(balances);
       var sList = document.getElementById("settlementsList");
-      if (txns.length === 0) {
-        sList.innerHTML = '<p class="text-slate-400 text-xs">Everyone is settled up!</p>';
+      var settleAllBtn = document.getElementById("settleAllBtn");
+      if (currentTxns.length === 0) {
+        settleAllBtn.classList.add("hidden");
+        sList.innerHTML = '<p class="text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-xs font-medium">Everyone is settled up!</p>';
       } else {
+        settleAllBtn.classList.remove("hidden");
         var sHtml = "";
-        for (var i = 0; i < txns.length; i++) {
-          var t = txns[i];
-          sHtml += '<div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5">';
-          sHtml += '<div class="text-xs sm:text-sm">';
+        for (var i = 0; i < currentTxns.length; i++) {
+          var t = currentTxns[i];
+          sHtml += '<div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5">';
+          sHtml += '<div class="text-xs sm:text-sm min-w-0">';
           sHtml += '<span class="font-semibold text-red-600">' + escapeHtml(t.from) + '</span>';
           sHtml += '<span class="text-slate-400 mx-1"> pays </span>';
           sHtml += '<span class="font-semibold text-emerald-700">' + escapeHtml(t.to) + '</span>';
+          sHtml += '<span class="block sm:inline sm:ml-2 font-bold text-slate-900">' + fmtINR(t.amt) + '</span>';
           sHtml += '</div>';
-          sHtml += '<span class="font-bold text-slate-900 text-sm">' + fmtINR(t.amt) + '</span>';
+          sHtml += '<button type="button" data-settle-idx="' + i + '" class="settle-btn shrink-0 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg transition">Mark Settled</button>';
           sHtml += '</div>';
         }
         sList.innerHTML = sHtml;
+
+        var sBtns = document.querySelectorAll(".settle-btn");
+        for (var sb = 0; sb < sBtns.length; sb++) {
+          sBtns[sb].addEventListener("click", function () {
+            settleOne(Number(this.getAttribute("data-settle-idx")));
+          });
+        }
       }
 
       // Expenses List
@@ -399,14 +494,16 @@
         var eHtml = "";
         for (var k = 0; k < sorted.length; k++) {
           var e = sorted[k];
+          var isSettle = (e.category === "Settlement");
+          var badgeStyle = isSettle ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600";
           eHtml += '<div class="py-3 flex items-start justify-between gap-3">';
           eHtml += '<div class="min-w-0">';
           eHtml += '<div class="flex items-center gap-2 flex-wrap">';
           eHtml += '<p class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(e.title) + '</p>';
-          eHtml += '<span class="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">' + escapeHtml(e.category || "Other") + '</span>';
+          eHtml += '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full ' + badgeStyle + '">' + escapeHtml(e.category || "Other") + '</span>';
           eHtml += '</div>';
           eHtml += '<p class="text-xs text-slate-500 mt-0.5">Paid by <span class="font-medium text-slate-700">' + escapeHtml(e.paidBy) + '</span> - ' + escapeHtml(String(e.date).slice(0, 10)) + '</p>';
-          eHtml += '<p class="text-[11px] text-slate-400 mt-0.5">Split: ' + escapeHtml((e.splitAmong || []).join(", ")) + '</p>';
+          eHtml += '<p class="text-[11px] text-slate-400 mt-0.5">' + (isSettle ? "To: " : "Split: ") + escapeHtml((e.splitAmong || []).join(", ")) + '</p>';
           eHtml += '</div>';
           eHtml += '<div class="text-right shrink-0 flex flex-col items-end gap-1">';
           eHtml += '<span class="text-sm font-bold text-slate-900">' + fmtINR(e.amount) + '</span>';
@@ -425,14 +522,14 @@
     }
 
     function deleteExpense(id) {
-      if (!confirm("Delete this expense from the Google Sheet?")) return;
+      if (!confirm("Delete this entry from the Google Sheet?")) return;
       setSyncStatus("Deleting...", true);
       fetch(API_URL, {
         method: "POST",
         body: JSON.stringify({ action: "delete", id: id })
       })
         .then(function () {
-          showToast("Expense deleted", false);
+          showToast("Entry deleted", false);
           fetchData();
         })
         .catch(function (err) {
@@ -494,6 +591,7 @@
     document.getElementById("dateInput").valueAsDate = new Date();
     document.getElementById("refreshBtn").addEventListener("click", fetchData);
     document.getElementById("toggleAllBtn").addEventListener("click", toggleSelectAll);
+    document.getElementById("settleAllBtn").addEventListener("click", settleAll);
     document.getElementById("whatsappBtn").addEventListener("click", copyWhatsApp);
     document.getElementById("csvBtn").addEventListener("click", downloadCSV);
 
