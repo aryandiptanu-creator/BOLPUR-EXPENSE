@@ -5,9 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TourSplit 5 - Group Expense Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    body { font-family: 'Inter', sans-serif; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(180deg, #ecfdf5 0%, #f0f9ff 38%, #f8fafc 100%);
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+    }
     .toast-enter { animation: slideUp 0.25s ease-out; }
     @keyframes slideUp {
       from { transform: translateY(16px); opacity: 0; }
@@ -15,61 +22,67 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen pb-16">
+<body class="text-slate-800 min-h-screen pb-16">
 
   <!-- Header -->
-  <header class="bg-emerald-700 text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div>
-        <h1 class="text-lg font-bold tracking-tight">TourSplit 5</h1>
-        <p id="syncStatus" class="text-xs text-emerald-100">Connecting to Google Sheet...</p>
+  <header class="bg-gradient-to-r from-emerald-700 via-teal-600 to-cyan-700 text-white sticky top-0 z-30 shadow-lg">
+    <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 shadow-inner font-extrabold text-sm tracking-tight">
+          TS5
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-tight">TourSplit 5</h1>
+          <p id="syncStatus" class="text-[11px] text-emerald-100 font-medium">Connecting to Google Sheet...</p>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button id="refreshBtn" type="button" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border border-emerald-500">
-          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          Sync
-        </button>
-      </div>
+      <button id="refreshBtn" type="button" class="bg-white/20 hover:bg-white/30 active:scale-95 transition px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-white/30 shadow-sm">
+        <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        Sync
+      </button>
     </div>
   </header>
 
-  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-5">
+  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-5">
 
     <!-- Summary Cards -->
-    <section class="grid grid-cols-2 gap-3">
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <p class="text-xs text-slate-500 font-medium">Total Tour Spend</p>
-        <p id="totalSpend" class="text-2xl font-bold text-slate-900 mt-1">Rs. 0</p>
+    <section class="grid grid-cols-2 gap-3.5">
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-4 shadow-md shadow-emerald-900/10 border border-emerald-500/30">
+        <p class="text-[11px] text-emerald-100 font-semibold uppercase tracking-wide">Total Tour Spend</p>
+        <p id="totalSpend" class="text-2xl font-extrabold mt-1.5 tracking-tight">Rs. 0</p>
       </div>
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-        <p class="text-xs text-slate-500 font-medium">Avg. Per Person</p>
-        <p id="avgSpend" class="text-2xl font-bold text-emerald-700 mt-1">Rs. 0</p>
+      <div class="bg-gradient-to-br from-indigo-600 to-violet-700 text-white rounded-2xl p-4 shadow-md shadow-indigo-900/10 border border-indigo-500/30">
+        <p class="text-[11px] text-indigo-100 font-semibold uppercase tracking-wide">Avg. Per Person</p>
+        <p id="avgSpend" class="text-2xl font-extrabold mt-1.5 tracking-tight">Rs. 0</p>
       </div>
     </section>
 
     <!-- Add Expense Card -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-      <h2 class="text-sm font-bold text-slate-800 mb-3">Add New Expense</h2>
-      <form id="expenseForm" class="space-y-3">
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-emerald-100">
+      <div class="flex items-center gap-2.5 mb-3.5">
+        <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-emerald-500 to-cyan-500"></span>
+        <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Add New Expense</h2>
+      </div>
+      <form id="expenseForm" class="space-y-3.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Description</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
             <input type="text" id="titleInput" required placeholder="e.g., Lunch, Auto, Hotel"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Amount (Rs.)</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (Rs.)</label>
             <input type="number" id="amountInput" required min="1" step="0.01" placeholder="e.g., 1200"
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Category</label>
-            <select id="categoryInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
+            <select id="categoryInput" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
               <option value="Train">Train</option>
               <option value="Breakfast">Breakfast</option>
               <option value="Tea">Tea</option>
@@ -83,58 +96,64 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Paid By</label>
-            <select id="paidByInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Paid By</label>
+            <select id="paidByInput" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"></select>
           </div>
           <div>
-            <label class="block text-xs font-medium text-slate-600 mb-1">Date</label>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
             <input type="date" id="dateInput" required
-              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
           </div>
         </div>
 
         <!-- Split Among -->
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label class="text-xs font-medium text-slate-600">Split Among</label>
-            <button type="button" id="toggleAllBtn" class="text-xs font-medium text-emerald-700 hover:underline">Toggle All</button>
+        <div class="bg-slate-50/80 border border-slate-100 rounded-xl p-3">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-xs font-semibold text-slate-600">Split Among</label>
+            <button type="button" id="toggleAllBtn" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-100 transition">Toggle All</button>
           </div>
           <div id="splitCheckboxes" class="flex flex-wrap gap-2"></div>
         </div>
 
         <button type="submit" id="submitBtn"
-          class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] transition text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm">
+          class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] transition text-white font-bold py-3 rounded-xl text-sm shadow-md shadow-emerald-600/20">
           + Save Expense to Sheet
         </button>
       </form>
     </section>
 
     <!-- Smart Settlements (Who Pays Whom) -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-sm font-bold text-slate-800">Who Pays Whom</h2>
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-sky-100">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-sky-500 to-indigo-500"></span>
+          <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Who Pays Whom</h2>
+        </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="settleAllBtn" class="hidden text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 px-2.5 py-1 rounded-lg transition">
+          <button type="button" id="settleAllBtn" class="hidden text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 px-3 py-1.5 rounded-lg shadow-sm transition">
             Settle All
           </button>
-          <button type="button" id="whatsappBtn" class="text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 px-2.5 py-1 rounded-lg transition">
+          <button type="button" id="whatsappBtn" class="text-xs font-bold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 px-3 py-1.5 rounded-lg transition">
             Copy WhatsApp Summary
           </button>
         </div>
       </div>
-      <div id="settlementsList" class="space-y-2 text-sm">
+      <div id="settlementsList" class="space-y-2.5 text-sm">
         <p class="text-slate-400 text-xs">No settlements needed yet.</p>
       </div>
     </section>
 
     <!-- Total Spent Per Head (First to Last) -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-      <div class="flex items-center justify-between mb-3">
-        <div>
-          <h2 class="text-sm font-bold text-slate-800">Total Spent Per Head</h2>
-          <p class="text-[11px] text-slate-400">From first expense to last (Paid vs. Actual Share)</p>
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-violet-100">
+      <div class="flex items-center justify-between mb-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-violet-500 to-fuchsia-500"></span>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Total Spent Per Head</h2>
+            <p class="text-[11px] text-slate-400">From first expense to last (Paid vs. Actual Share)</p>
+          </div>
         </div>
-        <span id="tripRangeBadge" class="text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full">0 entries</span>
+        <span id="tripRangeBadge" class="text-[11px] font-bold bg-violet-50 text-violet-700 border border-violet-100 px-2.5 py-1 rounded-full">0 entries</span>
       </div>
       <div id="perHeadList" class="space-y-3">
         <p class="text-slate-400 text-xs">Loading per-head totals...</p>
@@ -142,10 +161,13 @@
     </section>
 
     <!-- Expense History -->
-    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-bold text-slate-800">Expense History</h2>
-        <button type="button" id="csvBtn" class="text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 px-2.5 py-1 rounded-lg">
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-amber-100/80">
+      <div class="flex items-center justify-between mb-3.5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-amber-500 to-orange-500"></span>
+          <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Expense History</h2>
+        </div>
+        <button type="button" id="csvBtn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg transition">
           Download CSV
         </button>
       </div>
@@ -157,39 +179,39 @@
   </main>
 
   <!-- Settle Modal (Full or Partial) -->
-  <div id="settleModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+  <div id="settleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-100">
       <div class="flex items-start justify-between">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Record Settlement</h3>
-          <p id="settleModalPair" class="text-xs text-slate-500 mt-0.5"></p>
+          <h3 class="text-base font-extrabold text-slate-900">Record Settlement</h3>
+          <p id="settleModalPair" class="text-xs text-slate-500 font-medium mt-0.5"></p>
         </div>
-        <button type="button" id="closeSettleModal" class="text-slate-400 hover:text-slate-700 text-lg font-bold leading-none px-1">×</button>
+        <button type="button" id="closeSettleModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none px-1">×</button>
       </div>
 
-      <div class="bg-slate-50 border border-slate-100 rounded-xl p-3 flex items-center justify-between">
-        <span class="text-xs text-slate-500 font-medium">Total Pending</span>
-        <span id="settleModalDue" class="text-sm font-bold text-slate-900">Rs. 0</span>
+      <div class="bg-gradient-to-r from-slate-50 to-sky-50 border border-sky-100 rounded-xl p-3 flex items-center justify-between">
+        <span class="text-xs text-slate-600 font-semibold">Total Pending</span>
+        <span id="settleModalDue" class="text-base font-extrabold text-slate-900">Rs. 0</span>
       </div>
 
       <div>
         <div class="flex items-center justify-between mb-1">
-          <label for="settleAmountInput" class="text-xs font-medium text-slate-600">Amount to Settle (Rs.)</label>
-          <button type="button" id="fillFullBtn" class="text-[11px] font-semibold text-emerald-700 hover:underline">Fill Full Amount</button>
+          <label for="settleAmountInput" class="text-xs font-semibold text-slate-600">Amount to Settle (Rs.)</label>
+          <button type="button" id="fillFullBtn" class="text-[11px] font-bold text-emerald-700 hover:underline">Fill Full Amount</button>
         </div>
         <input type="number" id="settleAmountInput" min="1" step="0.01" placeholder="Enter amount"
-          class="w-full px-3 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          class="w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       </div>
 
-      <div id="settleStatusPreview" class="text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-100">
+      <div id="settleStatusPreview" class="text-xs font-semibold rounded-xl px-3 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-100">
         Full Settlement - clears pending balance
       </div>
 
       <div class="flex items-center gap-2 pt-1">
-        <button type="button" id="cancelSettleBtn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-200 text-slate-600 hover:bg-slate-50">
+        <button type="button" id="cancelSettleBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
           Cancel
         </button>
-        <button type="button" id="confirmSettleBtn" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800">
+        <button type="button" id="confirmSettleBtn" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 shadow-sm transition">
           Confirm Settlement
         </button>
       </div>
@@ -197,7 +219,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter"></div>
 
   <script>
     var API_URL = "https://script.google.com/macros/s/AKfycbwh57yegFVW8xU8NM_XdCssqkMZDHbPsJhyYMp0OTFEo-mNCJSHeCALUGn8hrI7LoEh/exec";
@@ -206,6 +228,29 @@
     var expenses = [];
     var currentTxns = [];
     var activeSettleTxn = null;
+
+    var barColors = [
+      "bg-gradient-to-r from-emerald-500 to-teal-500",
+      "bg-gradient-to-r from-indigo-500 to-violet-500",
+      "bg-gradient-to-r from-sky-500 to-cyan-500",
+      "bg-gradient-to-r from-amber-500 to-orange-500",
+      "bg-gradient-to-r from-rose-500 to-pink-500"
+    ];
+
+    function getCategoryStyle(cat, isPartial) {
+      if (isPartial) return "bg-amber-100 text-amber-800 border border-amber-200";
+      if (cat === "Settlement") return "bg-emerald-100 text-emerald-700 border border-emerald-200";
+      if (cat === "Train") return "bg-blue-100 text-blue-700";
+      if (cat === "Breakfast") return "bg-amber-100 text-amber-700";
+      if (cat === "Tea") return "bg-orange-100 text-orange-700";
+      if (cat === "Lunch") return "bg-lime-100 text-lime-800";
+      if (cat === "Dinner") return "bg-indigo-100 text-indigo-700";
+      if (cat === "Wine") return "bg-rose-100 text-rose-700";
+      if (cat === "Travel") return "bg-cyan-100 text-cyan-800";
+      if (cat === "Stay") return "bg-purple-100 text-purple-700";
+      if (cat === "Tickets") return "bg-fuchsia-100 text-fuchsia-700";
+      return "bg-slate-100 text-slate-600";
+    }
 
     function fmtINR(n) {
       var val = Number(n || 0);
@@ -225,7 +270,7 @@
     function showToast(msg, isError) {
       var el = document.getElementById("toast");
       el.textContent = msg;
-      el.className = "fixed bottom-5 left-1/2 -translate-x-1/2 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter " + (isError ? "bg-red-600" : "bg-slate-900");
+      el.className = "fixed bottom-5 left-1/2 -translate-x-1/2 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter " + (isError ? "bg-rose-600" : "bg-slate-900");
       el.classList.remove("hidden");
       setTimeout(function () {
         el.classList.add("hidden");
@@ -290,8 +335,8 @@
       var checks = "";
       for (var j = 0; j < members.length; j++) {
         var name = members[j];
-        checks += '<label class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer hover:bg-emerald-50">';
-        checks += '<input type="checkbox" name="splitMember" value="' + escapeHtml(name) + '" checked class="accent-emerald-700 rounded" />';
+        checks += '<label class="inline-flex items-center gap-1.5 bg-white border border-slate-200 px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 cursor-pointer hover:bg-emerald-50 hover:border-emerald-300 shadow-sm transition">';
+        checks += '<input type="checkbox" name="splitMember" value="' + escapeHtml(name) + '" checked class="accent-emerald-600 rounded" />';
         checks += '<span>' + escapeHtml(name) + '</span></label>';
       }
       splitWrap.innerHTML = checks;
@@ -420,7 +465,7 @@
       var confirmBtn = document.getElementById("confirmSettleBtn");
 
       if (!inputVal || inputVal <= 0) {
-        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-slate-100 text-slate-600 border border-slate-200";
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2.5 bg-slate-100 text-slate-600 border border-slate-200";
         preview.textContent = "Enter an amount greater than 0";
         confirmBtn.disabled = true;
         return;
@@ -429,13 +474,13 @@
       confirmBtn.disabled = false;
       var diff = due - inputVal;
       if (Math.abs(diff) < 0.5) {
-        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-100";
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-200";
         preview.textContent = "Full Settlement - clears pending balance completely";
       } else if (diff > 0) {
-        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200";
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2.5 bg-amber-50 text-amber-800 border border-amber-200";
         preview.textContent = "Partial Settlement - " + fmtINR(Math.round(diff)) + " will remain pending";
       } else {
-        preview.className = "text-xs font-semibold rounded-xl px-3 py-2 bg-blue-50 text-blue-700 border border-blue-200";
+        preview.className = "text-xs font-semibold rounded-xl px-3 py-2.5 bg-sky-50 text-sky-700 border border-sky-200";
         preview.textContent = "Overpayment - " + fmtINR(Math.round(-diff)) + " extra will adjust balance";
       }
     }
@@ -540,21 +585,22 @@
         var pct = total > 0 ? Math.min(100, Math.round((item.paid / total) * 100)) : 0;
         var isPos = item.net >= 0.5;
         var isNeg = item.net <= -0.5;
-        var badgeClass = isPos ? "text-emerald-700 bg-emerald-50" : isNeg ? "text-red-600 bg-red-50" : "text-slate-500 bg-slate-100";
+        var badgeClass = isPos ? "text-emerald-700 bg-emerald-100 border border-emerald-200" : isNeg ? "text-rose-700 bg-rose-100 border border-rose-200" : "text-slate-600 bg-slate-100 border border-slate-200";
         var netLabel = isPos ? "Gets " + fmtINR(Math.round(item.net)) : isNeg ? "Owes " + fmtINR(Math.round(-item.net)) : "Settled";
+        var bColor = barColors[p % barColors.length];
 
-        pHtml += '<div class="border border-slate-100 rounded-xl p-3 bg-slate-50/60">';
+        pHtml += '<div class="border border-slate-100 rounded-2xl p-3.5 bg-gradient-to-br from-white to-slate-50 shadow-sm">';
         pHtml += '<div class="flex items-center justify-between gap-2">';
         pHtml += '<div>';
-        pHtml += '<p class="text-sm font-bold text-slate-800">' + escapeHtml(item.name) + '</p>';
-        pHtml += '<p class="text-[11px] text-slate-500">Paid <span class="font-semibold text-slate-800">' + fmtINR(Math.round(item.paid)) + '</span> (' + item.count + ' bills) | Share ' + fmtINR(Math.round(item.share)) + '</p>';
+        pHtml += '<p class="text-sm font-extrabold text-slate-800">' + escapeHtml(item.name) + '</p>';
+        pHtml += '<p class="text-[11px] text-slate-500 mt-0.5">Paid <span class="font-bold text-slate-800">' + fmtINR(Math.round(item.paid)) + '</span> (' + item.count + ' bills) | Share ' + fmtINR(Math.round(item.share)) + '</p>';
         pHtml += '</div>';
         pHtml += '<span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ' + badgeClass + '">' + netLabel + '</span>';
         pHtml += '</div>';
-        pHtml += '<div class="mt-2 w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">';
-        pHtml += '<div class="bg-emerald-600 h-1.5 rounded-full transition-all" style="width: ' + pct + '%"></div>';
+        pHtml += '<div class="mt-2.5 w-full bg-slate-200/80 rounded-full h-2 overflow-hidden">';
+        pHtml += '<div class="' + bColor + ' h-2 rounded-full transition-all" style="width: ' + pct + '%"></div>';
         pHtml += '</div>';
-        pHtml += '<p class="text-[10px] text-slate-400 mt-1 text-right">' + pct + '% of total tour spend paid</p>';
+        pHtml += '<p class="text-[10px] text-slate-400 font-medium mt-1 text-right">' + pct + '% of total tour spend paid</p>';
         pHtml += '</div>';
       }
       pList.innerHTML = pHtml;
@@ -565,20 +611,20 @@
       var settleAllBtn = document.getElementById("settleAllBtn");
       if (currentTxns.length === 0) {
         settleAllBtn.classList.add("hidden");
-        sList.innerHTML = '<p class="text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5 text-xs font-medium">Everyone is settled up!</p>';
+        sList.innerHTML = '<p class="text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3.5 py-3 text-xs font-semibold text-center">Everyone is settled up!</p>';
       } else {
         settleAllBtn.classList.remove("hidden");
         var sHtml = "";
         for (var i = 0; i < currentTxns.length; i++) {
           var t = currentTxns[i];
-          sHtml += '<div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5">';
+          sHtml += '<div class="flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50/70 to-indigo-50/70 border border-sky-100 rounded-xl px-3.5 py-3">';
           sHtml += '<div class="text-xs sm:text-sm min-w-0">';
-          sHtml += '<span class="font-semibold text-red-600">' + escapeHtml(t.from) + '</span>';
-          sHtml += '<span class="text-slate-400 mx-1"> pays </span>';
-          sHtml += '<span class="font-semibold text-emerald-700">' + escapeHtml(t.to) + '</span>';
-          sHtml += '<span class="block sm:inline sm:ml-2 font-bold text-slate-900">' + fmtINR(t.amt) + '</span>';
+          sHtml += '<span class="font-bold text-rose-600">' + escapeHtml(t.from) + '</span>';
+          sHtml += '<span class="text-slate-400 mx-1 font-medium"> pays </span>';
+          sHtml += '<span class="font-bold text-emerald-700">' + escapeHtml(t.to) + '</span>';
+          sHtml += '<span class="block sm:inline sm:ml-2 font-extrabold text-slate-900">' + fmtINR(t.amt) + '</span>';
           sHtml += '</div>';
-          sHtml += '<button type="button" data-settle-idx="' + i + '" class="settle-btn shrink-0 text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition">Settle</button>';
+          sHtml += '<button type="button" data-settle-idx="' + i + '" class="settle-btn shrink-0 text-[11px] font-bold bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white px-3.5 py-1.5 rounded-lg shadow-sm transition">Settle</button>';
           sHtml += '</div>';
         }
         sList.innerHTML = sHtml;
@@ -602,24 +648,20 @@
           var e = sorted[k];
           var isSettle = (e.category === "Settlement");
           var isPartial = isSettle && String(e.title).indexOf("(Partial)") !== -1;
-          var badgeStyle = isPartial
-            ? "bg-amber-100 text-amber-800"
-            : isSettle
-              ? "bg-emerald-100 text-emerald-700"
-              : "bg-slate-100 text-slate-600";
+          var badgeStyle = getCategoryStyle(e.category || "Other", isPartial);
           var badgeText = isPartial ? "Partial Settlement" : (e.category || "Other");
           eHtml += '<div class="py-3 flex items-start justify-between gap-3">';
           eHtml += '<div class="min-w-0">';
           eHtml += '<div class="flex items-center gap-2 flex-wrap">';
-          eHtml += '<p class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(e.title) + '</p>';
-          eHtml += '<span class="text-[10px] font-medium px-2 py-0.5 rounded-full ' + badgeStyle + '">' + escapeHtml(badgeText) + '</span>';
+          eHtml += '<p class="text-sm font-bold text-slate-800 truncate">' + escapeHtml(e.title) + '</p>';
+          eHtml += '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ' + badgeStyle + '">' + escapeHtml(badgeText) + '</span>';
           eHtml += '</div>';
-          eHtml += '<p class="text-xs text-slate-500 mt-0.5">Paid by <span class="font-medium text-slate-700">' + escapeHtml(e.paidBy) + '</span> - ' + escapeHtml(String(e.date).slice(0, 10)) + '</p>';
+          eHtml += '<p class="text-xs text-slate-500 mt-0.5">Paid by <span class="font-semibold text-slate-700">' + escapeHtml(e.paidBy) + '</span> - ' + escapeHtml(String(e.date).slice(0, 10)) + '</p>';
           eHtml += '<p class="text-[11px] text-slate-400 mt-0.5">' + (isSettle ? "To: " : "Split: ") + escapeHtml((e.splitAmong || []).join(", ")) + '</p>';
           eHtml += '</div>';
           eHtml += '<div class="text-right shrink-0 flex flex-col items-end gap-1">';
-          eHtml += '<span class="text-sm font-bold text-slate-900">' + fmtINR(e.amount) + '</span>';
-          eHtml += '<button type="button" data-del-id="' + escapeHtml(String(e.id)) + '" class="del-btn text-[11px] text-red-500 hover:text-red-700 font-medium">Delete</button>';
+          eHtml += '<span class="text-sm font-extrabold text-slate-900">' + fmtINR(e.amount) + '</span>';
+          eHtml += '<button type="button" data-del-id="' + escapeHtml(String(e.id)) + '" class="del-btn text-[11px] text-rose-500 hover:text-rose-700 font-semibold">Delete</button>';
           eHtml += '</div></div>';
         }
         eList.innerHTML = eHtml;
