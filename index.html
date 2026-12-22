@@ -9,10 +9,10 @@
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      background: linear-gradient(180deg, #ecfdf5 0%, #f0f9ff 38%, #f8fafc 100%);
+      background: linear-gradient(180deg, #fdf8f0 0%, #fbf3e4 50%, #f7edd9 100%);
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.96);
+      background: rgba(255, 253, 249, 0.96);
       backdrop-filter: blur(8px);
     }
     .toast-enter { animation: slideUp 0.25s ease-out; }
@@ -60,7 +60,7 @@
     </section>
 
     <!-- Add Expense Card -->
-    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-emerald-100">
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-amber-900/5 border border-emerald-100">
       <div class="flex items-center gap-2.5 mb-3.5">
         <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-emerald-500 to-cyan-500"></span>
         <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Add New Expense</h2>
@@ -70,19 +70,19 @@
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Description</label>
             <input type="text" id="titleInput" required placeholder="e.g., Lunch, Auto, Hotel"
-              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (Rs.)</label>
             <input type="number" id="amountInput" required min="1" step="0.01" placeholder="e.g., 1200"
-              class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+              class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Category</label>
-            <select id="categoryInput" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
+            <select id="categoryInput" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition">
               <option value="Train">Train</option>
               <option value="Breakfast">Breakfast</option>
               <option value="Tea">Tea</option>
@@ -97,17 +97,17 @@
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Paid By</label>
-            <select id="paidByInput" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"></select>
+            <select id="paidByInput" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"></select>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Date</label>
             <input type="date" id="dateInput" required
-              class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
+              class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
           </div>
         </div>
 
         <!-- Split Among -->
-        <div class="bg-slate-50/80 border border-slate-100 rounded-xl p-3">
+        <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-3">
           <div class="flex items-center justify-between mb-2">
             <label class="text-xs font-semibold text-slate-600">Split Among</label>
             <button type="button" id="toggleAllBtn" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-100 transition">Toggle All</button>
@@ -123,7 +123,7 @@
     </section>
 
     <!-- Smart Settlements (Who Pays Whom) -->
-    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-sky-100">
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-amber-900/5 border border-sky-100">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-sky-500 to-indigo-500"></span>
@@ -144,7 +144,7 @@
     </section>
 
     <!-- Total Spent Per Head (First to Last) -->
-    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-violet-100">
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-amber-900/5 border border-violet-100">
       <div class="flex items-center justify-between mb-3.5">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-violet-500 to-fuchsia-500"></span>
@@ -161,13 +161,13 @@
     </section>
 
     <!-- Expense History -->
-    <section class="glass-card rounded-2xl p-5 shadow-md shadow-slate-200/60 border border-amber-100/80">
+    <section class="glass-card rounded-2xl p-5 shadow-md shadow-amber-900/5 border border-amber-200/70">
       <div class="flex items-center justify-between mb-3.5">
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-6 rounded-full bg-gradient-to-b from-amber-500 to-orange-500"></span>
           <h2 class="text-sm font-extrabold text-slate-800 tracking-tight">Expense History</h2>
         </div>
-        <button type="button" id="csvBtn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-3 py-1.5 rounded-lg transition">
+        <button type="button" id="csvBtn" class="text-xs font-semibold text-slate-700 hover:text-slate-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-lg transition">
           Download CSV
         </button>
       </div>
@@ -180,7 +180,7 @@
 
   <!-- Settle Modal (Full or Partial) -->
   <div id="settleModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-slate-100">
+    <div class="bg-[#fffdf9] rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 border border-amber-100">
       <div class="flex items-start justify-between">
         <div>
           <h3 class="text-base font-extrabold text-slate-900">Record Settlement</h3>
@@ -189,7 +189,7 @@
         <button type="button" id="closeSettleModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none px-1">×</button>
       </div>
 
-      <div class="bg-gradient-to-r from-slate-50 to-sky-50 border border-sky-100 rounded-xl p-3 flex items-center justify-between">
+      <div class="bg-gradient-to-r from-amber-50 to-sky-50 border border-sky-100 rounded-xl p-3 flex items-center justify-between">
         <span class="text-xs text-slate-600 font-semibold">Total Pending</span>
         <span id="settleModalDue" class="text-base font-extrabold text-slate-900">Rs. 0</span>
       </div>
@@ -200,7 +200,7 @@
           <button type="button" id="fillFullBtn" class="text-[11px] font-bold text-emerald-700 hover:underline">Fill Full Amount</button>
         </div>
         <input type="number" id="settleAmountInput" min="1" step="0.01" placeholder="Enter amount"
-          class="w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          class="w-full px-3.5 py-2.5 text-sm font-bold rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       </div>
 
       <div id="settleStatusPreview" class="text-xs font-semibold rounded-xl px-3 py-2.5 bg-emerald-50 text-emerald-700 border border-emerald-100">
@@ -589,7 +589,7 @@
         var netLabel = isPos ? "Gets " + fmtINR(Math.round(item.net)) : isNeg ? "Owes " + fmtINR(Math.round(-item.net)) : "Settled";
         var bColor = barColors[p % barColors.length];
 
-        pHtml += '<div class="border border-slate-100 rounded-2xl p-3.5 bg-gradient-to-br from-white to-slate-50 shadow-sm">';
+        pHtml += '<div class="border border-amber-100 rounded-2xl p-3.5 bg-white shadow-sm">';
         pHtml += '<div class="flex items-center justify-between gap-2">';
         pHtml += '<div>';
         pHtml += '<p class="text-sm font-extrabold text-slate-800">' + escapeHtml(item.name) + '</p>';
