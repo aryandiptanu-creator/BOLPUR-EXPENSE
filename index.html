@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TourSplit 5 - Group Expense Tracker</title>
+  <title>BOLPUR-EXPENSE - Group Expense Tracker</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
@@ -29,10 +29,10 @@
     <div class="max-w-2xl mx-auto px-4 py-4 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center border border-white/30 shadow-inner font-extrabold text-sm tracking-tight">
-          TS5
+          BE
         </div>
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight leading-tight">TourSplit 5</h1>
+          <h1 class="text-lg font-extrabold tracking-tight leading-tight">BOLPUR-EXPENSE</h1>
           <p id="syncStatus" class="text-[11px] text-emerald-100 font-medium">Connecting to Google Sheet...</p>
         </div>
       </div>
@@ -697,7 +697,7 @@
       var result = calculateBalances();
       var txns = computeSettlements(result.balances);
       var lines = [];
-      lines.push("*TourSplit 5 - Expense Summary*");
+      lines.push("*BOLPUR-EXPENSE - Expense Summary*");
       lines.push("Total Spend: " + fmtINR(result.total));
       lines.push("");
       lines.push("*Total Spent Per Head (First to Last):*");
@@ -738,7 +738,7 @@
       var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
       var a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "TourSplit5_Expenses.csv";
+      a.download = "BOLPUR-EXPENSE.csv";
       a.click();
     }
 
