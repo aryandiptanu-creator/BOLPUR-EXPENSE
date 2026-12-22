@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TourSplit 5 — Group Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .toast-enter { animation: slideUp 0.25s ease-out; }
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-16">
+
+  <!-- Header -->
+  <header class="bg-emerald-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div>
+        <h1 class="text-lg font-bold tracking-tight">TourSplit 5</h1>
+        <p id="syncStatus" class="text-xs text-emerald-100">Connecting to Google Sheet…</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="fetchData()" id="refreshBtn" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 border border-emerald-500">
+          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Sync
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-5">
+
+    <!-- Summary Cards -->
+    <section class="grid grid-cols-2 gap-3">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500 font-medium">Total Tour Spend</p>
+        <p id="totalSpend" class="text-2xl font-bold text-slate-900 mt-1">₹0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+        <p class="text-xs text-slate-500 font-medium">Avg. Per Person</p>
+        <p id="avgSpend" class="text-2xl font-bold text-emerald-700 mt-1">₹0</p>
+      </div>
+    </section>
+
+    <!-- Add Expense Card -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <h2 class="text-sm font-bold text-slate-800 mb-3">Add New Expense</h2>
+      <form id="expenseForm" class="space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Description</label>
+            <input type="text" id="titleInput" required placeholder="e.g., Lunch, Auto, Hotel"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Amount (₹)</label>
+            <input type="number" id="amountInput" required min="1" step="0.01" placeholder="e.g., 1200"
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Category</label>
+            <select id="categoryInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Food">Food</option>
+              <option value="Travel">Travel</option>
+              <option value="Stay">Stay</option>
+              <option value="Tickets">Tickets</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Paid By</label>
+            <select id="paidByInput" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Date</label>
+            <input type="date" id="dateInput" required
+              class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Split Among -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-slate-600">Split Among</label>
+            <button type="button" onclick="toggleSelectAll()" class="text-xs font-medium text-emerald-700 hover:underline">Toggle All</button>
+          </div>
+          <div id="splitCheckboxes" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <button type="submit" id="submitBtn"
+          class="w-full bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] transition text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm">
+          + Save Expense to Sheet
+        </button>
+      </form>
+    </section>
+
+    <!-- Smart Settlements -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-800">Who Pays Whom</h2>
+        <button onclick="copyWhatsApp()" class="text-xs font-semibold bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 px-2.5 py-1 rounded-lg transition">
+          Copy WhatsApp Summary
+        </button>
+      </div>
+      <div id="settlementsList" class="space-y-2 text-sm">
+        <p class="text-slate-400 text-xs">No settlements needed yet.</p>
+      </div>
+    </section>
+
+    <!-- Member Balances -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <h2 class="text-sm font-bold text-slate-800 mb-3">Member Balances</h2>
+      <div id="balancesList" class="space-y-2"></div>
+    </section>
+
+    <!-- Expense History -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold text-slate-800">Expense History</h2>
+        <button onclick="downloadCSV()" class="text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 px-2.5 py-1 rounded-lg">
+          Download CSV
+        </button>
+      </div>
+      <div id="expensesList" class="divide-y divide-slate-100">
+        <p class="text-slate-400 text-xs py-4 text-center">Loading expenses…</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter"></div>
+
+  <script>
+    const API_URL = "https://script.google.com/macros/s/AKfycbwh57yegFVW8xU8NM_XdCssqkMZDHbPsJhyYMp0OTFEo-mNCJSHeCALUGn8hrI7LoEh/exec";
+
+    let members = ["Diptanu", "Member 2", "Member 3", "Member 4", "Member 5"];
+    let expenses = [];
+
+    const fmtINR = (n) => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = `fixed bottom-5 left-1/2 -translate-x-1/2 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-50 toast-enter ${isError ? 'bg-red-600' : 'bg-slate-900'}`;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2800);
+    }
+
+    function setSyncStatus(text, spinning = false) {
+      document.getElementById("syncStatus").textContent = text;
+      const icon = document.getElementById("refreshIcon");
+      if (spinning) icon.classList.add("animate-spin");
+      else icon.classList.remove("animate-spin");
+    }
+
+    // Set default date to today
+    document.getElementById("dateInput").valueAsDate = new Date();
+
+    async function fetchData() {
+      setSyncStatus("Syncing with Google Sheet…", true);
+      try {
+        const res = await fetch(API_URL + "?t=" + Date.now());
+        if (!res.ok) throw new Error("Network error");
+        const data = await res.json();
+        if (Array.isArray(data.members) && data.members.length > 0) {
+          members = data.members;
+        }
+        expenses = Array.isArray(data.expenses) ? data.expenses : [];
+        renderAll();
+        const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+        setSyncStatus("Synced • " + now, false);
+      } catch (err) {
+        console.error(err);
+        setSyncStatus("Sync failed — check Sheet deployment", false);
+        showToast("Could not load data from Google Sheet", true);
+        renderAll();
+      }
+    }
+
+    function renderFormMembers() {
+      const paidBy = document.getElementById("paidByInput");
+      const prevPaid = paidBy.value;
+      paidBy.innerHTML = members.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      if (members.includes(prevPaid)) paidBy.value = prevPaid;
+
+      const splitWrap = document.getElementById("splitCheckboxes");
+      splitWrap.innerHTML = members.map((m, i) => `
+        <label class="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer hover:bg-emerald-50">
+          <input type="checkbox" name="splitMember" value="${escapeHtml(m)}" checked class="accent-emerald-700 rounded" />
+          <span>${escapeHtml(m)}</span>
+        </label>
+      `).join("");
+    }
+
+    function toggleSelectAll() {
+      const boxes = document.querySelectorAll('input[name="splitMember"]');
+      const allChecked = Array.from(boxes).every(b => b.checked);
+      boxes.forEach(b => b.checked = !allChecked);
+    }
+
+    function calculateBalances() {
+      const paid = {};
+      const share = {};
+      members.forEach(m => { paid[m] = 0; share[m] = 0; });
+
+      let total = 0;
+      expenses.forEach(e => {
+        const amt = Number(e.amount) || 0;
+        total += amt;
+        if (paid[e.paidBy] === undefined) paid[e.paidBy] = 0;
+        paid[e.paidBy] += amt;
+
+        const split = (e.splitAmong && e.splitAmong.length > 0) ? e.splitAmong : members;
+        const perHead = amt / split.length;
+        split.forEach(p => {
+          if (share[p] === undefined) share[p] = 0;
+          share[p] += perHead;
+        });
+      });
+
+      const allPeople = Array.from(new Set([...members, ...Object.keys(paid), ...Object.keys(share)]));
+      const balances = allPeople.map(name => ({
+        name,
+        paid: paid[name] || 0,
+        share: share[name] || 0,
+        net: (paid[name] || 0) - (share[name] || 0)
+      }));
+
+      return { total, balances };
+    }
+
+    function computeSettlements(balances) {
+      const debtors = balances.filter(b => b.net < -0.5).map(b => ({ name: b.name, amt: -b.net })).sort((a, b) => b.amt - a.amt);
+      const creditors = balances.filter(b => b.net > 0.5).map(b => ({ name: b.name, amt: b.net })).sort((a, b) => b.amt - a.amt);
+      const txns = [];
+      let i = 0, j = 0;
+      while (i < debtors.length && j < creditors.length) {
+        const amt = Math.min(debtors[i].amt, creditors[j].amt);
+        if (amt > 0.5) {
+          txns.push({ from: debtors[i].name, to: creditors[j].name, amt: Math.round(amt) });
+        }
+        debtors[i].amt -= amt;
+        creditors[j].amt -= amt;
+        if (debtors[i].amt < 0.5) i++;
+        if (creditors[j].amt < 0.5) j++;
+      }
+      return txns;
+    }
+
+    function renderAll() {
+      renderFormMembers();
+      const { total, balances } = calculateBalances();
+      const avg = members.length ? total / members.length : 0;
+
+      document.getElementById("totalSpend").textContent = fmtINR(total);
+      document.getElementById("avgSpend").textContent = fmtINR(Math.round(avg));
+
+      // Settlements
+      const txns = computeSettlements(balances);
+      const sList = document.getElementById("settlementsList");
+      if (txns.length === 0) {
+        sList.innerHTML = `<p class="text-slate-400 text-xs">Everyone is settled up!</p>`;
+      } else {
+        sList.innerHTML = txns.map(t => `
+          <div class="flex items-center justify-between bg-slate-50 border border-slate-100 rounded-xl px-3 py-2.5">
+            <div class="text-xs sm:text-sm">
+              <span class="font-semibold text-red-600">${escapeHtml(t.from)}</span>
+              <span class="text-slate-400 mx-1">→ pays →</span>
+              <span class="font-semibold text-emerald-700">${escapeHtml(t.to)}</span>
+            </div>
+            <span class="font-bold text-slate-900 text-sm">${fmtINR(t.amt)}</span>
+          </div>
+        `).join("");
+      }
+
+      // Balances
+      const bList = document.getElementById("balancesList");
+      bList.innerHTML = balances.map(b => {
+        const isPos = b.net >= 0.5;
+        const isNeg = b.net <= -0.5;
+        const badgeClass = isPos ? "text-emerald-700 bg-emerald-50" : isNeg ? "text-red-600 bg-red-50" : "text-slate-500 bg-slate-100";
+        const netLabel = isPos ? `+${fmtINR(Math.round(b.net))}` : isNeg ? `-${fmtINR(Math.round(-b.net))}` : "Settled";
+        return `
+          <div class="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
+            <div>
+              <p class="text-sm font-semibold text-slate-800">${escapeHtml(b.name)}</p>
+              <p class="text-[11px] text-slate-400">Paid ${fmtINR(Math.round(b.paid))} • Share ${fmtINR(Math.round(b.share))}</p>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${netLabel}</span>
+          </div>
+        `;
+      }).join("");
+
+      // Expenses List (newest first)
+      const eList = document.getElementById("expensesList");
+      if (expenses.length === 0) {
+        eList.innerHTML = `<p class="text-slate-400 text-xs py-6 text-center">No expenses yet. Add your first expense above!</p>`;
+      } else {
+        const sorted = [...expenses].reverse();
+        eList.innerHTML = sorted.map(e => `
+          <div class="py-3 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <p class="text-sm font-semibold text-slate-800 truncate">${escapeHtml(e.title)}</p>
+                <span class="text-[10px] font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${escapeHtml(e.category || 'Other')}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Paid by <span class="font-medium text-slate-700">${escapeHtml(e.paidBy)}</span> • ${escapeHtml(String(e.date).slice(0, 10))}
+              </p>
+              <p class="text-[11px] text-slate-400 mt-0.5">Split: ${escapeHtml((e.splitAmong || []).join(", "))}</p>
+            </div>
+            <div class="text-right shrink-0 flex flex-col items-end gap-1">
+              <span class="text-sm font-bold text-slate-900">${fmtINR(e.amount)}</span>
+              <button onclick="deleteExpense('${escapeHtml(String(e.id))}')" class="text-[11px] text-red-500 hover:text-red-700 font-medium">Delete</button>
+            </div>
+          </div>
+        `).join("");
+      }
+    }
+
+    document.getElementById("expenseForm").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const splitAmong = Array.from(document.querySelectorAll('input[name="splitMember"]:checked')).map(cb => cb.value);
+      if (splitAmong.length === 0) {
+        showToast("Select at least 1 person to split among", true);
+        return;
+      }
+
+      const payload = {
+        action: "add",
+        id: String(Date.now()),
+        date: document.getElementById("dateInput").value,
+        title: document.getElementById("titleInput").value.trim(),
+        category: document.getElementById("categoryInput").value,
+        paidBy: document.getElementById("paidByInput").value,
+        amount: Number(document.getElementById("amountInput").value),
+        splitAmong
+      };
+
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Saving…";
+
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        document.getElementById("titleInput").value = "";
+        document.getElementById("amountInput").value = "";
+        showToast("Expense saved to Google Sheet!");
+        await fetchData();
+      } catch (err) {
+        console.error(err);
+        showToast("Failed to save. Please try again.", true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "+ Save Expense to Sheet";
+      }
+    });
+
+    async function deleteExpense(id) {
+      if (!confirm("Delete this expense from the Google Sheet?")) return;
+      setSyncStatus("Deleting…", true);
+      try {
+        await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "delete", id })
+        });
+        showToast("Expense deleted");
+        await fetchData();
+      } catch (err) {
+        console.error(err);
+        showToast("Delete failed", true);
+        setSyncStatus("Ready", false);
+      }
+    }
+
+    function copyWhatsApp() {
+      const { total, balances } = calculateBalances();
+      const txns = computeSettlements(balances);
+      let text = `*TourSplit 5 — Expense Summary*\nTotal Spend: ${fmtINR(total)}\n\n*Balances:*\n`;
+      balances.forEach(b => {
+        const net = Math.round(b.net);
+        text += `• ${b.name}: Paid ${fmtINR(Math.round(b.paid))} (${net >= 0 ? 'Gets ' + fmtINR(net) : 'Owes ' + fmtINR(-net)})\n`;
+      });
+      text += `\n*Who Pays Whom:*\n`;
+      if (txns.length === 0) text += "Everyone is settled!\n";
+      else txns.forEach(t => text += `• ${t.from} → ${t.to}: ${fmtINR(t.amt)}\n`);
+
+      navigator.clipboard.writeText(text).then(() => showToast("Copied for WhatsApp!"));
+    }
+
+    function downloadCSV() {
+      const header = ["ID", "Date", "Title", "Category", "PaidBy", "Amount", "SplitAmong"];
+      const rows = expenses.map(e => [
+        e.id, e.date, `"${String(e.title).replace(/"/g, '""')}"`, e.category, e.paidBy, e.amount, `"${(e.splitAmong || []).join(', ')}"`
+      ]);
+      const csv = [header.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "TourSplit5_Expenses.csv";
+      a.click();
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[c]));
+    }
+
+    fetchData();
+  </script>
+</body>
+</html>
