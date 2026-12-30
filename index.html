@@ -108,13 +108,39 @@
           </div>
         </div>
 
-        <!-- Split Among -->
-        <div class="bg-amber-50/50 border border-amber-100 rounded-xl p-3">
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-semibold text-slate-600">Split Among</label>
-            <button type="button" id="toggleAllBtn" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-100 transition">Toggle All</button>
+        <!-- Split Mode Tabs & Dynamic Inputs -->
+        <div class="bg-[#f4eee4] border border-amber-200/70 rounded-2xl p-3 space-y-3">
+          <!-- Segmented Control -->
+          <div class="grid grid-cols-4 bg-[#e7e0d4] p-1 rounded-full gap-1">
+            <button type="button" data-split-mode="equal" class="split-tab py-1.5 rounded-full text-xs font-bold transition bg-white text-slate-900 shadow-sm">Equally</button>
+            <button type="button" data-split-mode="exact" class="split-tab py-1.5 rounded-full text-xs font-semibold transition text-slate-600 hover:text-slate-900">Exact</button>
+            <button type="button" data-split-mode="percent" class="split-tab py-1.5 rounded-full text-xs font-semibold transition text-slate-600 hover:text-slate-900">%</button>
+            <button type="button" data-split-mode="shares" class="split-tab py-1.5 rounded-full text-xs font-semibold transition text-slate-600 hover:text-slate-900">Shares</button>
           </div>
-          <div id="splitCheckboxes" class="flex flex-wrap gap-2"></div>
+
+          <!-- Equally Panel -->
+          <div id="splitEqualPanel">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-semibold text-slate-600">Split Among</label>
+              <button type="button" id="toggleAllBtn" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-100 transition">Toggle All</button>
+            </div>
+            <div id="splitCheckboxes" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Exact / % / Shares Panel -->
+          <div id="splitCustomPanel" class="hidden space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <p id="splitHelperText" class="text-[11px] text-slate-600 font-medium leading-snug">
+                Type over anyone's amount. Everyone you haven't touched rebalances.
+              </p>
+              <button type="button" id="resetSplitBtn" class="shrink-0 text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 border border-amber-200 px-2.5 py-1 rounded-full transition">Reset</button>
+            </div>
+            <div id="splitRows" class="space-y-2"></div>
+            <div id="splitStatusBar" class="text-[11px] font-bold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-between">
+              <span id="splitStatusMsg">Enter an amount above to split</span>
+              <span id="splitStatusVal">Rs. 0.00</span>
+            </div>
+          </div>
         </div>
 
         <button type="submit" id="submitBtn"
@@ -188,7 +214,7 @@
           <h3 class="text-base font-extrabold text-slate-900">Record Settlement</h3>
           <p id="settleModalPair" class="text-xs text-slate-500 font-medium mt-0.5"></p>
         </div>
-        <button type="button" id="closeSettleModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none px-1">×</button>
+        <button type="button" id="closeSettleModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold leading-none px-1">&times;</button>
       </div>
 
       <div class="bg-gradient-to-r from-amber-50 to-sky-50 border border-sky-100 rounded-xl p-3 flex items-center justify-between">
@@ -226,10 +252,16 @@
   <script>
     var API_URL = "https://script.google.com/macros/s/AKfycbwh57yegFVW8xU8NM_XdCssqkMZDHbPsJhyYMp0OTFEo-mNCJSHeCALUGn8hrI7LoEh/exec";
 
-    var members = ["Diptanu", "Member 2", "Member 3", "Member 4", "Member 5"];
+    var members = ["Diptanu", "Supriya Das", "Sneha Datta", "Subhranil Sinha", "Bijaya Paul"];
     var expenses = [];
     var currentTxns = [];
     var activeSettleTxn = null;
+
+    var splitMode = "equal";
+    var exactValues = {};
+    var exactTouched = {};
+    var percentValues = {};
+    var shareValues = {};
 
     var barColors = [
       "bg-gradient-to-r from-emerald-500 to-teal-500",
@@ -237,6 +269,14 @@
       "bg-gradient-to-r from-sky-500 to-cyan-500",
       "bg-gradient-to-r from-amber-500 to-orange-500",
       "bg-gradient-to-r from-rose-500 to-pink-500"
+    ];
+
+    var avatarColors = [
+      "bg-stone-800",
+      "bg-amber-900",
+      "bg-yellow-700",
+      "bg-orange-800",
+      "bg-amber-800"
     ];
 
     function getCategoryStyle(cat, isPartial) {
@@ -259,6 +299,10 @@
       return "Rs. " + val.toLocaleString("en-IN", { maximumFractionDigits: 2 });
     }
 
+    function round2(n) {
+      return Math.round((Number(n) || 0) * 100) / 100;
+    }
+
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, function (c) {
         if (c === "&") return String.fromCharCode(38) + "amp;";
@@ -267,6 +311,40 @@
         if (c === '"') return String.fromCharCode(38) + "quot;";
         return String.fromCharCode(38) + "#39;";
       });
+    }
+
+    function parseSplitInfo(rawSplit, totalAmt) {
+      var arr = Array.isArray(rawSplit) ? rawSplit : [];
+      if (arr.length > 0 && typeof arr[0] === "string" && arr[0].indexOf("__EXACT__:") === 0) {
+        try {
+          var map = JSON.parse(arr.join(",").slice(10));
+          return { isExact: true, shares: map };
+        } catch (err) {
+          // fallback below
+        }
+      }
+      var list = arr.length > 0 ? arr : members;
+      var perHead = (Number(totalAmt) || 0) / list.length;
+      var fallback = {};
+      for (var i = 0; i < list.length; i++) {
+        fallback[list[i]] = perHead;
+      }
+      return { isExact: false, shares: fallback, names: list };
+    }
+
+    function formatSplitDisplay(e) {
+      var info = parseSplitInfo(e.splitAmong, e.amount);
+      if (info.isExact) {
+        var parts = [];
+        var keys = Object.keys(info.shares);
+        for (var i = 0; i < keys.length; i++) {
+          var name = keys[i];
+          var v = Number(info.shares[name]) || 0;
+          if (v > 0.005) parts.push(name + " (" + fmtINR(round2(v)) + ")");
+        }
+        return "Exact: " + parts.join(", ");
+      }
+      return "Split: " + (info.names || []).join(", ");
     }
 
     function showToast(msg, isError) {
@@ -298,6 +376,178 @@
       return d.getFullYear() + "-" + m + "-" + day;
     }
 
+    function initSplitDefaults(forceReset) {
+      var total = Number(document.getElementById("amountInput").value) || 0;
+      var count = members.length || 1;
+      var equalAmt = round2(total / count);
+      var equalPct = round2(100 / count);
+
+      for (var i = 0; i < members.length; i++) {
+        var m = members[i];
+        if (forceReset || exactValues[m] === undefined) {
+          exactValues[m] = (i === count - 1) ? round2(total - equalAmt * (count - 1)) : equalAmt;
+        }
+        if (forceReset) exactTouched[m] = false;
+        if (forceReset || percentValues[m] === undefined) {
+          percentValues[m] = (i === count - 1) ? round2(100 - equalPct * (count - 1)) : equalPct;
+        }
+        if (forceReset || shareValues[m] === undefined) {
+          shareValues[m] = 1;
+        }
+      }
+    }
+
+    function rebalanceExact() {
+      var total = Number(document.getElementById("amountInput").value) || 0;
+      var touchedSum = 0;
+      var untouched = [];
+      for (var i = 0; i < members.length; i++) {
+        var m = members[i];
+        if (exactTouched[m]) {
+          touchedSum += (Number(exactValues[m]) || 0);
+        } else {
+          untouched.push(m);
+        }
+      }
+      if (untouched.length > 0) {
+        var remaining = Math.max(0, round2(total - touchedSum));
+        var per = round2(remaining / untouched.length);
+        for (var j = 0; j < untouched.length; j++) {
+          var u = untouched[j];
+          exactValues[u] = (j === untouched.length - 1) ? round2(remaining - per * (untouched.length - 1)) : per;
+        }
+      }
+    }
+
+    function updateSplitStatusBar() {
+      var total = Number(document.getElementById("amountInput").value) || 0;
+      var bar = document.getElementById("splitStatusBar");
+      var msg = document.getElementById("splitStatusMsg");
+      var valEl = document.getElementById("splitStatusVal");
+
+      if (splitMode === "exact") {
+        var sum = 0;
+        for (var i = 0; i < members.length; i++) sum += (Number(exactValues[members[i]]) || 0);
+        var diff = round2(total - sum);
+        if (Math.abs(diff) < 0.05) {
+          bar.className = "text-[11px] font-bold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-between";
+          msg.textContent = "Balanced exactly";
+          valEl.textContent = "Rs. " + round2(sum).toFixed(2) + " / " + round2(total).toFixed(2);
+        } else if (diff > 0) {
+          bar.className = "text-[11px] font-bold rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between";
+          msg.textContent = "Rs. " + diff.toFixed(2) + " left to assign";
+          valEl.textContent = "Rs. " + round2(sum).toFixed(2) + " / " + round2(total).toFixed(2);
+        } else {
+          bar.className = "text-[11px] font-bold rounded-xl px-3 py-2 bg-rose-50 text-rose-700 border border-rose-200 flex items-center justify-between";
+          msg.textContent = "Over by Rs. " + Math.abs(diff).toFixed(2);
+          valEl.textContent = "Rs. " + round2(sum).toFixed(2) + " / " + round2(total).toFixed(2);
+        }
+      } else if (splitMode === "percent") {
+        var pSum = 0;
+        for (var j = 0; j < members.length; j++) pSum += (Number(percentValues[members[j]]) || 0);
+        var pDiff = round2(100 - pSum);
+        if (Math.abs(pDiff) < 0.05) {
+          bar.className = "text-[11px] font-bold rounded-xl px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-between";
+          msg.textContent = "Percentages total 100%";
+        } else {
+          bar.className = "text-[11px] font-bold rounded-xl px-3 py-2 bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between";
+          msg.textContent = (pDiff > 0 ? pDiff + "% left" : "Over by " + Math.abs(pDiff) + "%");
+        }
+        valEl.textContent = round2(pSum).toFixed(2) + "% / 100%";
+      } else if (splitMode === "shares") {
+        var sSum = 0;
+        for (var k = 0; k < members.length; k++) sSum += (Number(shareValues[members[k]]) || 0);
+        bar.className = "text-[11px] font-bold rounded-xl px-3 py-2 bg-sky-50 text-sky-700 border border-sky-200 flex items-center justify-between";
+        msg.textContent = "Total shares";
+        valEl.textContent = round2(sSum) + " shares";
+      }
+    }
+
+    function renderSplitCustomRows() {
+      var wrap = document.getElementById("splitRows");
+      var helper = document.getElementById("splitHelperText");
+      if (splitMode === "exact") {
+        helper.textContent = "Type over anyone's amount. Everyone you haven't touched rebalances.";
+      } else if (splitMode === "percent") {
+        helper.textContent = "Enter percentage for each person (must total 100%).";
+      } else if (splitMode === "shares") {
+        helper.textContent = "Enter shares/parts for each person (e.g., 2 = double share, 0 = excluded).";
+      }
+
+      var prefix = (splitMode === "exact") ? "Rs." : (splitMode === "percent") ? "%" : "x";
+      var html = "";
+      for (var i = 0; i < members.length; i++) {
+        var m = members[i];
+        var initial = escapeHtml(String(m).trim().charAt(0).toUpperCase() || "?");
+        var avColor = avatarColors[i % avatarColors.length];
+        var val = (splitMode === "exact") ? exactValues[m] : (splitMode === "percent") ? percentValues[m] : shareValues[m];
+        if (val === undefined) val = 0;
+        var displayVal = (splitMode === "exact") ? round2(val).toFixed(2) : String(round2(val));
+        var isTouched = (splitMode === "exact" && exactTouched[m]);
+
+        html += '<div class="flex items-center justify-between gap-2 bg-white rounded-2xl px-3 py-2.5 border ' + (isTouched ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-stone-200/80') + ' shadow-sm">';
+        html += '<div class="flex items-center gap-2.5 min-w-0">';
+        html += '<div class="w-8 h-8 rounded-full ' + avColor + ' text-white flex items-center justify-center text-xs font-bold shrink-0">' + initial + '</div>';
+        html += '<span class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(m) + '</span>';
+        html += '</div>';
+        html += '<div class="flex items-center gap-1.5 bg-[#f1ede6] rounded-xl px-2.5 py-1.5 w-32 shrink-0">';
+        html += '<span class="text-xs font-bold text-slate-500">' + prefix + '</span>';
+        html += '<input type="number" min="0" step="0.01" data-member="' + escapeHtml(m) + '" value="' + displayVal + '" class="split-custom-input w-full bg-transparent text-right text-sm font-bold text-slate-800 focus:outline-none" />';
+        html += '</div></div>';
+      }
+      wrap.innerHTML = html;
+
+      var inputs = document.querySelectorAll(".split-custom-input");
+      for (var j = 0; j < inputs.length; j++) {
+        inputs[j].addEventListener("input", function () {
+          var mem = this.getAttribute("data-member");
+          var num = Math.max(0, Number(this.value) || 0);
+          if (splitMode === "exact") {
+            exactValues[mem] = num;
+            exactTouched[mem] = true;
+            rebalanceExact();
+            var allInputs = document.querySelectorAll(".split-custom-input");
+            for (var x = 0; x < allInputs.length; x++) {
+              var other = allInputs[x].getAttribute("data-member");
+              if (!exactTouched[other]) {
+                allInputs[x].value = round2(exactValues[other]).toFixed(2);
+              }
+            }
+          } else if (splitMode === "percent") {
+            percentValues[mem] = num;
+          } else if (splitMode === "shares") {
+            shareValues[mem] = num;
+          }
+          updateSplitStatusBar();
+        });
+      }
+      updateSplitStatusBar();
+    }
+
+    function setSplitMode(mode) {
+      splitMode = mode;
+      var tabs = document.querySelectorAll(".split-tab");
+      for (var i = 0; i < tabs.length; i++) {
+        var m = tabs[i].getAttribute("data-split-mode");
+        if (m === mode) {
+          tabs[i].className = "split-tab py-1.5 rounded-full text-xs font-bold transition bg-white text-slate-900 shadow-sm";
+        } else {
+          tabs[i].className = "split-tab py-1.5 rounded-full text-xs font-semibold transition text-slate-600 hover:text-slate-900";
+        }
+      }
+
+      if (mode === "equal") {
+        document.getElementById("splitEqualPanel").classList.remove("hidden");
+        document.getElementById("splitCustomPanel").classList.add("hidden");
+      } else {
+        document.getElementById("splitEqualPanel").classList.add("hidden");
+        document.getElementById("splitCustomPanel").classList.remove("hidden");
+        initSplitDefaults(false);
+        if (mode === "exact") rebalanceExact();
+        renderSplitCustomRows();
+      }
+    }
+
     function fetchData() {
       setSyncStatus("Syncing with Google Sheet...", true);
       fetch(API_URL + "?t=" + Date.now())
@@ -310,6 +560,7 @@
             members = data.members;
           }
           expenses = Array.isArray(data.expenses) ? data.expenses : [];
+          initSplitDefaults(false);
           renderAll();
           var now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
           setSyncStatus("Synced - " + now, false);
@@ -342,6 +593,10 @@
         checks += '<span>' + escapeHtml(name) + '</span></label>';
       }
       splitWrap.innerHTML = checks;
+
+      if (splitMode !== "equal") {
+        renderSplitCustomRows();
+      }
     }
 
     function toggleSelectAll() {
@@ -382,12 +637,12 @@
         if (paid[e.paidBy] === undefined) paid[e.paidBy] = 0;
         paid[e.paidBy] += amt;
 
-        var split = (e.splitAmong && e.splitAmong.length > 0) ? e.splitAmong : members;
-        var perHead = amt / split.length;
-        for (var sIdx = 0; sIdx < split.length; sIdx++) {
-          var p = split[sIdx];
+        var splitInfo = parseSplitInfo(e.splitAmong, amt);
+        var splitKeys = Object.keys(splitInfo.shares);
+        for (var sIdx = 0; sIdx < splitKeys.length; sIdx++) {
+          var p = splitKeys[sIdx];
           if (share[p] === undefined) share[p] = 0;
-          share[p] += perHead;
+          share[p] += (Number(splitInfo.shares[p]) || 0);
         }
       }
 
@@ -659,7 +914,7 @@
           eHtml += '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full ' + badgeStyle + '">' + escapeHtml(badgeText) + '</span>';
           eHtml += '</div>';
           eHtml += '<p class="text-xs text-slate-500 mt-0.5">Paid by <span class="font-semibold text-slate-700">' + escapeHtml(e.paidBy) + '</span> - ' + escapeHtml(String(e.date).slice(0, 10)) + '</p>';
-          eHtml += '<p class="text-[11px] text-slate-400 mt-0.5">' + (isSettle ? "To: " : "Split: ") + escapeHtml((e.splitAmong || []).join(", ")) + '</p>';
+          eHtml += '<p class="text-[11px] text-slate-400 mt-0.5">' + (isSettle ? "To: " + escapeHtml((e.splitAmong || []).join(", ")) : escapeHtml(formatSplitDisplay(e))) + '</p>';
           eHtml += '</div>';
           eHtml += '<div class="text-right shrink-0 flex flex-col items-end gap-1">';
           eHtml += '<span class="text-sm font-extrabold text-slate-900">' + fmtINR(e.amount) + '</span>';
@@ -724,7 +979,7 @@
     }
 
     function downloadCSV() {
-      var header = ["ID", "Date", "Title", "Category", "PaidBy", "Amount", "SplitAmong"];
+      var header = ["ID", "Date", "Title", "Category", "PaidBy", "Amount", "SplitDetails"];
       var rows = expenses.map(function (e) {
         return [
           e.id,
@@ -733,7 +988,7 @@
           e.category,
           e.paidBy,
           e.amount,
-          '"' + (e.splitAmong || []).join(", ") + '"'
+          '"' + formatSplitDisplay(e).replace(/"/g, '""') + '"'
         ].join(",");
       });
       var csv = [header.join(",")].concat(rows).join("\n");
@@ -751,6 +1006,28 @@
     document.getElementById("whatsappBtn").addEventListener("click", copyWhatsApp);
     document.getElementById("csvBtn").addEventListener("click", downloadCSV);
 
+    // Split mode listeners
+    var tabBtns = document.querySelectorAll(".split-tab");
+    for (var ti = 0; ti < tabBtns.length; ti++) {
+      tabBtns[ti].addEventListener("click", function () {
+        setSplitMode(this.getAttribute("data-split-mode"));
+      });
+    }
+
+    document.getElementById("resetSplitBtn").addEventListener("click", function () {
+      initSplitDefaults(true);
+      renderSplitCustomRows();
+    });
+
+    document.getElementById("amountInput").addEventListener("input", function () {
+      if (splitMode === "exact") {
+        rebalanceExact();
+        renderSplitCustomRows();
+      } else if (splitMode !== "equal") {
+        updateSplitStatusBar();
+      }
+    });
+
     // Modal listeners
     document.getElementById("closeSettleModal").addEventListener("click", closeSettleModal);
     document.getElementById("cancelSettleBtn").addEventListener("click", closeSettleModal);
@@ -765,14 +1042,66 @@
 
     document.getElementById("expenseForm").addEventListener("submit", function (ev) {
       ev.preventDefault();
-      var boxes = document.querySelectorAll('input[name="splitMember"]:checked');
-      var splitAmong = [];
-      for (var i = 0; i < boxes.length; i++) {
-        splitAmong.push(boxes[i].value);
-      }
-      if (splitAmong.length === 0) {
-        showToast("Select at least 1 person to split among", true);
+      var totalAmt = Number(document.getElementById("amountInput").value);
+      if (!totalAmt || totalAmt <= 0) {
+        showToast("Enter a valid amount", true);
         return;
+      }
+
+      var splitAmong = [];
+      if (splitMode === "equal") {
+        var boxes = document.querySelectorAll('input[name="splitMember"]:checked');
+        for (var i = 0; i < boxes.length; i++) {
+          splitAmong.push(boxes[i].value);
+        }
+        if (splitAmong.length === 0) {
+          showToast("Select at least 1 person to split among", true);
+          return;
+        }
+      } else if (splitMode === "exact") {
+        var map = {};
+        var sum = 0;
+        for (var j = 0; j < members.length; j++) {
+          var m = members[j];
+          var val = round2(Number(exactValues[m]) || 0);
+          map[m] = val;
+          sum += val;
+        }
+        if (Math.abs(totalAmt - sum) > 0.5) {
+          showToast("Exact amounts must add up to " + fmtINR(totalAmt), true);
+          return;
+        }
+        splitAmong = ["__EXACT__:" + JSON.stringify(map)];
+      } else if (splitMode === "percent") {
+        var pSum = 0;
+        var pMap = {};
+        for (var k = 0; k < members.length; k++) {
+          var pm = members[k];
+          var pct = Number(percentValues[pm]) || 0;
+          pSum += pct;
+          pMap[pm] = round2((totalAmt * pct) / 100);
+        }
+        if (Math.abs(100 - pSum) > 0.5) {
+          showToast("Percentages must total 100%", true);
+          return;
+        }
+        splitAmong = ["__EXACT__:" + JSON.stringify(pMap)];
+      } else if (splitMode === "shares") {
+        var sSum = 0;
+        for (var s = 0; s < members.length; s++) {
+          sSum += (Number(shareValues[members[s]]) || 0);
+        }
+        if (sSum <= 0) {
+          showToast("Total shares must be greater than 0", true);
+          return;
+        }
+        var sMap = {};
+        for (var s2 = 0; s2 < members.length; s2++) {
+          var sm = members[s2];
+          var sh = Number(shareValues[sm]) || 0;
+          sMap[sm] = round2((totalAmt * sh) / sSum);
+        }
+        splitAmong = ["__EXACT__:" + JSON.stringify(sMap)];
       }
 
       var payload = {
@@ -782,7 +1111,7 @@
         title: document.getElementById("titleInput").value.trim(),
         category: document.getElementById("categoryInput").value,
         paidBy: document.getElementById("paidByInput").value,
-        amount: Number(document.getElementById("amountInput").value),
+        amount: totalAmt,
         splitAmong: splitAmong
       };
 
@@ -797,6 +1126,8 @@
         .then(function () {
           document.getElementById("titleInput").value = "";
           document.getElementById("amountInput").value = "";
+          initSplitDefaults(true);
+          if (splitMode !== "equal") renderSplitCustomRows();
           showToast("Expense saved to Google Sheet!", false);
           fetchData();
         })
